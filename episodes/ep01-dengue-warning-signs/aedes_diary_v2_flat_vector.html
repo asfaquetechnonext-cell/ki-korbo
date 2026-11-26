@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>কী করব? — পর্ব ০১: ডেঙ্গু সতর্কতা (Flat Vector)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Courier+Prime:wght@400;700&family=Noto+Sans+Bengali:wght@500;700;800&display=swap" />
+  <style>
+    :root {
+      --bg: #0f1623;
+      --panel: #172235;
+      --ink: #f6f5ee;
+      --muted: #9aa7bd;
+      --accent: #ff765e;
+      --teal: #16b99a;
+      --yellow: #ffc65c;
+      --cobalt: #4667ff;
+      --border: rgba(246, 245, 238, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Archivo', 'Noto Sans Bengali', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100dvh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+      gap: 10px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .badge {
+      font-family: 'Courier Prime', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--cobalt);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta { font-family: 'Courier Prime', monospace; font-size: 12px; color: var(--muted); }
+    .stage-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; }
+    .canvas-frame {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border);
+      background: #f6f5ee;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timeline-row { display: flex; align-items: center; gap: 10px; }
+    .time { font-family: 'Courier Prime', monospace; font-size: 12px; color: var(--ink); min-width: 84px; }
+    input[type="range"] { flex: 1; accent-color: var(--cobalt); cursor: pointer; height: 6px; }
+    .btn-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--cobalt); border-color: transparent; color: #fff; }
+    button.primary:hover:not(:disabled) { background: #5a77ff; }
+    button.toggle.on { background: rgba(22, 185, 154, 0.24); border-color: rgba(22, 185, 154, 0.7); }
+    button.export { background: var(--yellow); color: #172235; border-color: transparent; }
+    button.export:hover:not(:disabled) { background: #ffd47d; }
+    .status { font-family: 'Courier Prime', monospace; font-size: 11.5px; color: var(--muted); }
+    .sync-panel {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+    .sync-panel.open { display: flex; }
+    .cue-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-family: 'Courier Prime', monospace;
+      font-size: 11px;
+    }
+    .cue-chip input {
+      width: 52px;
+      background: #0f1623;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-family: inherit;
+      font-size: 11px;
+    }
+    .cue-chip button { padding: 2px 6px; font-size: 10.5px; border-radius: 4px; }
+    .export-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      padding: 20px;
+    }
+    .export-modal.open { display: flex; }
+    .export-modal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 420px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .export-modal-card video { width: 100%; max-height: 62dvh; border-radius: 8px; background: #000; }
+    .export-modal-hint { font-family: 'Courier Prime', monospace; font-size: 11px; color: var(--muted); line-height: 1.4; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <span class="badge">FLAT VECTOR · 9:16</span>
+        <span class="title">কী করব? — পর্ব ০১: ডেঙ্গু সতর্কতা (Flat Vector)</span>
+      </div>
+      <span class="meta">1080×1920 @ 30fps</span>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="stage" width="1080" height="1920"></canvas>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <div class="timeline-row">
+        <span class="time" id="timeLabel">0:00 / 1:30</span>
+        <input id="scrubber" type="range" min="0" max="90" step="0.033" value="0" aria-label="Seek timeline" />
+      </div>
+      <div class="btn-row">
+        <div class="btn-group">
+          <button id="playBtn" class="primary" type="button">Play</button>
+          <button id="restartBtn" type="button">Restart</button>
+          <button id="musicBtn" class="toggle on" type="button">Music: On</button>
+          <button id="sfxBtn" class="toggle on" type="button">SFX: On</button>
+          <button id="voLoadBtn" type="button">Load Voiceover (MP3)</button>
+          <input id="voInput" type="file" accept="audio/*" hidden />
+          <button id="voBtn" class="toggle on" type="button" hidden>VO: On</button>
+          <button id="syncToggleBtn" type="button">Sync Timing</button>
+        </div>
+        <div class="btn-group">
+          <span class="status" id="exportStatus">Ready</span>
+          <button id="exportBtn" class="export" type="button">Export MP4</button>
+        </div>
+      </div>
+      <div class="sync-panel" id="syncPanel"></div>
+    </footer>
+  </div>
+
+  <div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-label="Exported Video">
+    <div class="export-modal-card">
+      <div class="btn-row">
+        <strong id="exportModalTitle">Export Ready</strong>
+        <button id="exportModalClose" type="button">Close</button>
+      </div>
+      <video id="exportVideoPreview" controls playsinline></video>
+      <div class="btn-group">
+        <button id="exportModalSave" class="export" type="button">Save Video</button>
+        <button id="exportModalOpen" type="button">Open in New Tab</button>
+      </div>
+      <p class="export-modal-hint">If your preview pane blocks direct file downloads, right-click the video above → <b>Save Video As…</b> or open this HTML file in Chrome/Safari.</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const W = 1080;
+      const H = 1920;
+      const BASE_DURATION = 90;
+      let durationSec = BASE_DURATION;
+      const FPS = 30;
+
+      // Flat Vector Studio Palette
+      const FV = {
+        ink: '#172235',
+        ivory: '#F6F5EE',
+        card: '#FFFFFF',
+        cobalt: '#4667FF',
+        teal: '#16B99A',
+        coral: '#FF765E',
+        amber: '#FFC65C',
+        periwinkle: '#A3A5F4',
+        slate: '#73819A',
+        mist: '#E8EBF2'
+      };
+
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const playBtn = document.getElementById('playBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const musicBtn = document.getElementById('musicBtn');
+      const sfxBtn = document.getElementById('sfxBtn');
+      const voLoadBtn = document.getElementById('voLoadBtn');
+      const voInput = document.getElementById('voInput');
+      const voBtn = document.getElementById('voBtn');
+      const syncToggleBtn = document.getElementById('syncToggleBtn');
+      const syncPanel = document.getElementById('syncPanel');
+      const scrubber = document.getElementById('scrubber');
+      const timeLabel = document.getElementById('timeLabel');
+      const exportBtn = document.getElementById('exportBtn');
+      const exportStatus = document.getElementById('exportStatus');
+
+      const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const invLerp = (a, b, v) => clamp((v - a) / (b - a));
+      const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+      const easeInOut = (t) => {
+        t = clamp(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const easeBack = (t) => {
+        t = clamp(t);
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+      const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+      /* ---------- Vector Drawing Helpers ---------- */
+      function drawVectorCard(x, y, w, h, opts = {}) {
+        const { fill = FV.card, r = 28, stroke = null, lw = 4, shadow = true } = opts;
+        ctx.save();
+        if (shadow) {
+          ctx.shadowColor = 'rgba(23, 34, 53, 0.08)';
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 14;
+        }
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPill(text, cx, cy, bg, fg, scale = 1, font = '800 30px "Noto Sans Bengali", sans-serif') {
+        if (scale <= 0.01) return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.font = font;
+        const m = ctx.measureText(text);
+        const pw = m.width + 52;
+        const ph = 64;
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+        ctx.fill();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 0, 2);
+        ctx.restore();
+      }
+
+      function drawWrappedText(text, x, y, maxW, lineH, font, color, align = 'left') {
+        ctx.save();
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'top';
+        const words = text.split(' ');
+        let line = '';
+        let cy = y;
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x, cy);
+            line = words[i];
+            cy += lineH;
+          } else {
+            line = test;
+          }
+        }
+        if (line) ctx.fillText(line, x, cy);
+        ctx.restore();
+      }
+
+      function drawHeader(stepNum, titleText, accent = FV.cobalt) {
+        ctx.save();
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.roundRect(64, 72, 170, 52, 26);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 24px "Noto Sans Bengali", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stepNum, 149, 99);
+
+        ctx.fillStyle = FV.ink;
+        ctx.font = '800 32px "Noto Sans Bengali", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(titleText, 256, 99);
+        ctx.restore();
+      }
+
+      function drawCaptionBar(mainText, subText, accent = FV.coral) {
+        ctx.save();
+        ctx.fillStyle = FV.ink;
+        ctx.beginPath();
+        ctx.roundRect(56, 1595, W - 112, 232, 28);
+        ctx.fill();
+
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.roundRect(80, 1624, 12, 174, 6);
+        ctx.fill();
+
+        drawWrappedText(mainText, 118, 1622, W - 196, 54, '800 38px "Noto Sans Bengali", sans-serif', FV.ivory);
+        if (subText) {
+          ctx.fillStyle = FV.amber;
+          ctx.font = '700 25px "Noto Sans Bengali", sans-serif';
+          ctx.fillText(subText, 118, 1764);
+        }
+        ctx.restore();
+      }
+
+      function drawVectorCross(cx, cy, size, p, color = FV.coral) {
+        p = clamp(p);
+        if (p <= 0) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        const h = size / 2;
+        const p1 = clamp(p * 2);
+        const p2 = clamp((p - 0.5) * 2);
+        ctx.beginPath();
+        ctx.moveTo(cx - h, cy - h);
+        ctx.lineTo(lerp(cx - h, cx + h, p1), lerp(cy - h, cy + h, p1));
+        ctx.stroke();
+        if (p2 > 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx + h, cy - h);
+          ctx.lineTo(lerp(cx + h, cx - h, p2), lerp(cy - h, cy + h, p2));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      /* ---------- SCENE 1: 0:00 - 0:11 THE HOOK ---------- */
+      function renderHook(t) {
+        const p = clamp(t / 11);
+        drawHeader('পর্ব ০১', 'ডেঙ্গু জ্বরের বিপদ সংকেত', FV.cobalt);
+
+        // Soft geometric background blob
+        ctx.save();
+        ctx.fillStyle = 'rgba(70, 103, 255, 0.08)';
+        ctx.beginPath();
+        ctx.arc(540, 620, 380 * easeOut(invLerp(0, 0.3, p)), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Vector Thermometer morphing into Critical Timeline
+        const cardY = lerp(240, 180, easeOut(invLerp(0, 0.14, p)));
+        drawVectorCard(72, cardY, 936, 700, { r: 36 });
+
+        const dropP = easeInOut(invLerp(0.08, 0.38, p));
+        const temp = lerp(103.0, 98.6, dropP);
+        const barW = lerp(420, 130, dropP);
+
+        // Thermometer capsule
+        ctx.save();
+        ctx.translate(150, cardY + 120);
+        ctx.fillStyle = FV.mist;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 780, 140, 70);
+        ctx.fill();
+
+        // Digital pill
+        ctx.fillStyle = FV.ink;
+        ctx.beginPath();
+        ctx.roundRect(24, 24, 240, 92, 46);
+        ctx.fill();
+        ctx.fillStyle = dropP > 0.7 ? FV.teal : FV.coral;
+        ctx.font = '800 48px "Courier Prime", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${temp.toFixed(1)}°F`, 144, 72);
+
+        // Mercury gauge
+        ctx.fillStyle = '#DCE2EC';
+        ctx.beginPath();
+        ctx.roundRect(296, 52, 440, 36, 18);
+        ctx.fill();
+        ctx.fillStyle = dropP > 0.7 ? FV.teal : FV.coral;
+        ctx.beginPath();
+        ctx.roundRect(296, 52, barW, 36, 18);
+        ctx.fill();
+        ctx.restore();
+
+        // False relief badge + cross-out
+        const safeP = easeBack(invLerp(0.32, 0.44, p));
+        drawPill('৯৮.৬°F · জ্বর কমেছে = সুস্থ?', 540, cardY + 370, FV.teal, '#fff', safeP, '800 32px "Noto Sans Bengali", sans-serif');
+        if (p > 0.44) {
+          drawVectorCross(540, cardY + 370, 130, invLerp(0.44, 0.54, p), FV.coral);
+          drawPill('ভুল ধারণা!', 540, cardY + 490, FV.coral, '#fff', easeBack(invLerp(0.48, 0.58, p)), '900 40px "Noto Sans Bengali", sans-serif');
+        }
+
+        // Morphing lower card: 48-hour Critical Phase Bar
+        const lowerP = easeOut(invLerp(0.56, 0.78, p));
+        if (lowerP > 0) {
+          drawVectorCard(72, 930 + (1 - lowerP) * 50, 936, 580, { fill: FV.card, r: 36 });
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('জ্বর কমার পরের ৪৮ ঘণ্টাই সবচেয়ে বিপজ্জনক', 124, 1020);
+
+          // Timeline morph bar
+          ctx.fillStyle = FV.mist;
+          ctx.beginPath();
+          ctx.roundRect(124, 1080, 832, 64, 32);
+          ctx.fill();
+          ctx.fillStyle = FV.teal;
+          ctx.beginPath();
+          ctx.roundRect(124, 1080, 340, 64, 32);
+          ctx.fill();
+          ctx.fillStyle = FV.coral;
+          const critW = 492 * easeOut(invLerp(0.64, 0.90, p));
+          ctx.beginPath();
+          ctx.roundRect(464, 1080, critW, 64, 32);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff';
+          ctx.font = '800 22px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('জ্বরের ধাপ', 170, 1120);
+          if (critW > 180) ctx.fillText('বিপজ্জনক ধাপ (৪৮ ঘণ্টা)', 530, 1120);
+
+          drawPill('তাই এই সময়টায় — কী করব?', 540, 1320, FV.amber, FV.ink, easeBack(invLerp(0.72, 0.90, p)), '800 34px "Noto Sans Bengali", sans-serif');
+        }
+
+        drawCaptionBar('জ্বর কমলেই বিপদ শেষ নয়!', 'জ্বর কমার পরের ৪৮ ঘণ্টা সবচেয়ে সতর্ক থাকুন', FV.coral);
+      }
+
+      /* ---------- SCENE 2: 0:11 - 0:28 WHAT NOT TO DO ---------- */
+      function renderNotToDo(t) {
+        const p = clamp((t - 11) / 17);
+        drawHeader('নিয়ম #০১', 'যা একদমই করবেন না', FV.coral);
+
+        drawVectorCard(72, 180, 936, 680, { r: 36 });
+        ctx.fillStyle = FV.coral;
+        ctx.font = '800 32px "Noto Sans Bengali", sans-serif';
+        ctx.fillText('ভুলেও এই পেইনকিলারগুলো খাবেন না', 124, 260);
+
+        const drugs = ['আইবুপ্রোফেন', 'ডাইক্লোফেনাক', 'অ্যাসপিরিন'];
+        drugs.forEach((name, idx) => {
+          const dp = easeBack(invLerp(0.06 + idx * 0.06, 0.20 + idx * 0.06, p));
+          const cx = 232 + idx * 308;
+          ctx.save();
+          ctx.translate(cx, 440);
+          ctx.scale(dp, dp);
+          ctx.fillStyle = FV.mist;
+          ctx.beginPath();
+          ctx.roundRect(-124, -120, 248, 240, 28);
+          ctx.fill();
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 3; c++) {
+              ctx.fillStyle = FV.coral;
+              ctx.beginPath();
+              ctx.arc(-68 + c * 68, -56 + r * 60, 20, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 24px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(name, 0, 88);
+          ctx.restore();
+        });
+
+        drawVectorCross(540, 440, 380, invLerp(0.24, 0.38, p), FV.coral);
+
+        const warnP = easeOut(invLerp(0.36, 0.52, p));
+        if (warnP > 0) {
+          ctx.save();
+          ctx.globalAlpha = warnP;
+          ctx.fillStyle = 'rgba(255, 118, 94, 0.14)';
+          ctx.beginPath();
+          ctx.roundRect(124, 610, 832, 180, 24);
+          ctx.fill();
+          drawWrappedText(
+            'এগুলো রক্ত পাতলা করে দেয় এবং শরীরের ভেতরে রক্তক্ষরণ শুরু করতে পারে।',
+            156, 646, 768, 50, '800 32px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+          ctx.restore();
+        }
+
+        // Paracetamol safe card
+        const paraP = easeOut(invLerp(0.56, 0.72, p));
+        if (paraP > 0) {
+          drawVectorCard(72, 910 + (1 - paraP) * 50, 936, 600, { r: 36, stroke: FV.teal, lw: 5 });
+          drawPill('✅ শুধুমাত্র প্যারাসিটামল', 340, 1005, FV.teal, '#fff', easeBack(invLerp(0.60, 0.74, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          // Clean pill vector
+          ctx.save();
+          ctx.translate(280, 1250);
+          ctx.fillStyle = FV.mist;
+          ctx.beginPath();
+          ctx.roundRect(-140, -110, 280, 220, 28);
+          ctx.fill();
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 3; c++) {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.strokeStyle = FV.teal;
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.ellipse(-74 + c * 74, -36 + r * 72, 24, 15, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          drawWrappedText(
+            'ডাক্তারের পরামর্শ ছাড়া জ্বরের জন্য শুধু প্যারাসিটামল নিন।',
+            470, 1165, 490, 52, '800 34px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+        }
+
+        drawCaptionBar('❌ কোনো পেইনকিলার নয়  |  ✅ শুধু প্যারাসিটামল', 'আইবুপ্রোফেন, ডাইক্লোফেনাক ও অ্যাসপিরিন সম্পূর্ণ এড়িয়ে চলুন', FV.coral);
+      }
+
+      /* ---------- SCENE 3: 0:28 - 1:05 THE 3-STEP ACTION PLAN ---------- */
+      function renderActionPlan(t) {
+        const local = t - 28;
+        drawHeader('করণীয় ৩ ধাপ', 'সঙ্কটময় সময়ে জরুরি পদক্ষেপ', FV.teal);
+
+        if (local < 9.5) {
+          const p = clamp(local / 9.5);
+          drawVectorCard(72, 180, 936, 1340, { r: 36 });
+          drawPill('ধাপ ১ · ২৪–৪৮ ঘণ্টা কড়া নজর', 360, 275, FV.ink, FV.amber, easeBack(invLerp(0, 0.16, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          drawWrappedText(
+            'জ্বর ছাড়ার পরের ২৪ থেকে ৪৮ ঘণ্টা রোগীকে একদম একা ছাড়বেন না।',
+            124, 355, 832, 56, '800 38px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+
+          // Vector blood vessel cutaway showing plasma leakage
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 118, 94, 0.12)';
+          ctx.beginPath();
+          ctx.roundRect(124, 540, 832, 460, 32);
+          ctx.fill();
+
+          ctx.fillStyle = FV.coral;
+          ctx.beginPath();
+          ctx.roundRect(174, 620, 732, 120, 60);
+          ctx.fill();
+
+          const leakP = invLerp(0.2, 0.85, p);
+          for (let i = 0; i < 6; i++) {
+            const dx = 250 + i * 116;
+            const dy = 760 + ((leakP * 140 + i * 24) % 130);
+            ctx.fillStyle = FV.amber;
+            ctx.beginPath();
+            ctx.arc(dx, dy, 18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 30px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('এই সময়টাতেই প্লাজমা লিকেজ শুরু হয়', 174, 945);
+          ctx.restore();
+
+          drawPill('২৪ – ৪৮ ঘণ্টা', 540, 1220, FV.coral, '#fff', easeBack(invLerp(0.45, 0.7, p)), '900 54px "Noto Sans Bengali", sans-serif');
+          drawCaptionBar('ধাপ ১: ২৪–৪৮ ঘণ্টা কড়া নজর রাখুন', 'জ্বর ছাড়ার পর রোগীকে একদম একা ছাড়বেন না', FV.coral);
+        } else if (local < 27) {
+          const p = clamp((local - 9.5) / 17.5);
+          drawPill('ধাপ ২ · বিপদ সংকেত চিনুন', 350, 225, FV.coral, '#fff', easeBack(invLerp(0, 0.12, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          const flags = [
+            { bn: 'তীব্র পেট ব্যথা', sub: 'সংকেত ১', col: FV.coral },
+            { bn: 'বারবার বমি হওয়া', sub: 'সংকেত ২', col: FV.cobalt },
+            { bn: 'মাড়ি বা নাক দিয়ে রক্ত', sub: 'সংকেত ৩', col: FV.coral },
+            { bn: 'অতিরিক্ত নেতিয়ে পড়া', sub: 'সংকেত ৪', col: FV.amber }
+          ];
+          flags.forEach((f, idx) => {
+            const fp = easeBack(invLerp(0.08 + idx * 0.14, 0.22 + idx * 0.14, p));
+            if (fp <= 0.01) return;
+            const col = idx % 2;
+            const row = Math.floor(idx / 2);
+            const x = 72 + col * 484;
+            const y = 300 + row * 460;
+            ctx.save();
+            ctx.translate(x + 226, y + 210);
+            ctx.scale(fp, fp);
+            ctx.translate(-226, -210);
+            drawVectorCard(0, 0, 452, 420, { r: 32 });
+            ctx.fillStyle = f.col;
+            ctx.beginPath();
+            ctx.arc(226, 145, 68, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = '900 52px "Noto Sans Bengali", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(['!', '↕', '🩸', '⚡'][idx], 226, 162);
+            ctx.fillStyle = FV.ink;
+            ctx.font = '800 32px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(f.bn, 226, 295);
+            ctx.fillStyle = FV.slate;
+            ctx.font = '700 22px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(f.sub, 226, 345);
+            ctx.restore();
+          });
+
+          drawPill('প্লাটিলেট কাউন্টের জন্য অপেক্ষা করবেন না → হাসপাতাল!', 540, 1340, FV.ink, FV.amber, easeBack(invLerp(0.65, 0.85, p)), '800 28px "Noto Sans Bengali", sans-serif');
+          drawCaptionBar('ধাপ ২: পেট ব্যথা • বমি • রক্তপাত = সরাসরি হাসপাতাল', 'এক সেকেন্ডও দেরি না করে দ্রুত হাসপাতালে নিয়ে যান', FV.coral);
+        } else {
+          const p = clamp((local - 27) / 10);
+          drawVectorCard(72, 180, 936, 1340, { r: 36 });
+          drawPill('ধাপ ৩ · পর্যাপ্ত তরল পান করান', 370, 275, FV.teal, '#fff', easeBack(invLerp(0, 0.16, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          drawWrappedText(
+            'প্রতি ঘণ্টায় অল্প অল্প করে খাবার স্যালাইন, ডাবের পানি, আর তরল খাবার দিন।',
+            124, 355, 832, 54, '800 36px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+
+          const drinks = [
+            { title: 'খাবার স্যালাইন', sub: 'ওরস্যালাইন (প্রতি ঘণ্টায় অল্প করে)', col: FV.teal },
+            { title: 'ডাবের পানি', sub: 'প্রাকৃতিক ইলেকট্রোলাইট', col: FV.cobalt },
+            { title: 'তরল খাবার', sub: 'স্যুপ ও পুষ্টিকর পানীয়', col: FV.amber }
+          ];
+          drinks.forEach((dr, idx) => {
+            const dp = easeBack(invLerp(0.12 + idx * 0.16, 0.28 + idx * 0.16, p));
+            if (dp <= 0.01) return;
+            const y = 530 + idx * 255;
+            drawVectorCard(124, y, 832, 210, { fill: FV.mist, r: 28, shadow: false });
+            const lvl = invLerp(0.2 + idx * 0.1, 0.8 + idx * 0.05, p);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.roundRect(164, y + 35, 90, 140, 18);
+            ctx.fill();
+            ctx.fillStyle = dr.col;
+            const fh = 124 * lvl;
+            ctx.beginPath();
+            ctx.roundRect(172, y + 167 - fh, 74, fh, 12);
+            ctx.fill();
+
+            ctx.fillStyle = FV.ink;
+            ctx.font = '800 38px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(dr.title, 290, y + 92);
+            ctx.fillStyle = FV.slate;
+            ctx.font = '700 24px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(dr.sub, 290, y + 146);
+          });
+
+          drawCaptionBar('ধাপ ৩: স্যালাইন + ডাবের পানি + তরল খাবার', 'শরীরে পানিশূন্যতা একদমই হতে দেবেন না', FV.teal);
+        }
+      }
+
+      /* ---------- SCENE 4: 1:05 - 1:17 CBC & HCT ---------- */
+      function renderCBC(t) {
+        const p = clamp((t - 65) / 12);
+        drawHeader('বাস্তবতা যাচাই', 'সিবিসি (CBC) রিপোর্ট', FV.cobalt);
+
+        drawVectorCard(72, 180, 936, 1340, { r: 36 });
+        ctx.fillStyle = FV.ink;
+        ctx.font = '800 34px "Noto Sans Bengali", sans-serif';
+        ctx.fillText('রক্তের রিপোর্টে আসল সংকেত কী?', 124, 270);
+
+        const rows = [
+          { label: 'হিমোগ্লোবিন (Hb)', val: '১৪.২ g/dL', hot: false },
+          { label: 'শ্বেতকণিকা (WBC)', val: '৩,৮০০ /µL', hot: false },
+          { label: 'হেমাটোক্রিট (HCT)', val: 'বাড়ছে ↑', hot: true },
+          { label: 'প্লাটিলেট কাউন্ট', val: '৯৫,০০০ /µL', plat: true }
+        ];
+        rows.forEach((r, idx) => {
+          const y = 340 + idx * 175;
+          drawVectorCard(124, y, 832, 140, {
+            fill: r.hot ? 'rgba(255, 118, 94, 0.16)' : FV.mist,
+            r: 24,
+            shadow: false,
+            stroke: r.hot ? FV.coral : null,
+            lw: 4
+          });
+          ctx.fillStyle = r.hot ? FV.coral : FV.ink;
+          ctx.font = '800 32px "Noto Sans Bengali", sans-serif';
+          ctx.fillText(r.label, 164, y + 82);
+          ctx.textAlign = 'right';
+          ctx.fillText(r.val, 916, y + 82);
+          ctx.textAlign = 'left';
+        });
+
+        const expP = easeOut(invLerp(0.35, 0.70, p));
+        if (expP > 0) {
+          ctx.save();
+          ctx.globalAlpha = expP;
+          drawVectorCard(124, 1080, 832, 340, { fill: FV.ink, r: 28, shadow: false });
+          ctx.fillStyle = FV.amber;
+          ctx.font = '800 28px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('কেন হেমাটোক্রিট (HCT) চেক করবেন?', 168, 1150);
+          drawWrappedText(
+            'রক্ত ঘন হয়ে যাচ্ছে কি না, সেটাই প্লাজমা লিকেজের আসল সিগন্যাল।',
+            168, 1190, 744, 54, '800 34px "Noto Sans Bengali", sans-serif', FV.ivory
+          );
+          ctx.restore();
+        }
+
+        drawCaptionBar('শুধু প্লাটিলেট নয়, হেমাটোক্রিট (HCT) চেক করান!', 'রক্ত ঘন হয়ে যাওয়াই বিপদের আসল সংকেত', FV.amber);
+      }
+
+      /* ---------- SCENE 5: 1:17 - 1:30 LIFELINE OUTRO ---------- */
+      function renderOutro(t) {
+        const p = clamp((t - 77) / 13);
+        drawHeader('জরুরি সহায়তা', 'নম্বরগুলো সেভ রাখুন', FV.coral);
+
+        drawVectorCard(72, 180, 936, 1340, { fill: FV.ink, r: 36 });
+
+        const p1 = easeBack(invLerp(0.08, 0.26, p));
+        if (p1 > 0.01) {
+          ctx.save();
+          ctx.translate(540, 440);
+          ctx.scale(p1, p1);
+          drawVectorCard(-390, -140, 780, 280, { fill: FV.ivory, r: 28, shadow: false });
+          ctx.fillStyle = FV.teal;
+          ctx.font = '900 104px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('📞 ১৬২৬৩', 0, -4);
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('স্বাস্থ্য বাতায়ন (স্বাস্থ্য পরামর্শ)', 0, 82);
+          ctx.restore();
+        }
+
+        const p2 = easeBack(invLerp(0.26, 0.44, p));
+        if (p2 > 0.01) {
+          ctx.save();
+          ctx.translate(540, 780);
+          ctx.scale(p2, p2);
+          drawVectorCard(-390, -140, 780, 280, { fill: FV.coral, r: 28, shadow: false });
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 108px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🚑 ৯৯৯', 0, -4);
+          ctx.fillStyle = FV.amber;
+          ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('জাতীয় জরুরি সেবা (অ্যাম্বুলেন্স)', 0, 82);
+          ctx.restore();
+        }
+
+        const p3 = easeOut(invLerp(0.48, 0.68, p));
+        if (p3 > 0) {
+          ctx.save();
+          ctx.globalAlpha = p3;
+          ctx.fillStyle = FV.ivory;
+          ctx.font = '800 34px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('সঠিক সময়ে সঠিক সিদ্ধান্তটাই জীবন বাঁচায়।', 540, 1080);
+          drawPill('জীবন বাঁচাতে শেয়ার করুন', 540, 1200, FV.amber, FV.ink, 1, '900 34px "Noto Sans Bengali", sans-serif');
+          ctx.fillStyle = '#9AA7BD';
+          ctx.font = '700 26px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('পরবর্তী পর্ব: তাইওয়ানের সেই ঘটনা →', 540, 1360);
+          ctx.restore();
+        }
+
+        ctx.textAlign = 'left';
+        drawCaptionBar('১৬২৬৩ (স্বাস্থ্য বাতায়ন)  •  ৯৯৯ (জরুরি সেবা)', 'সঠিক সময়ে সঠিক সিদ্ধান্তটাই জীবন বাঁচায় — শেয়ার করুন', FV.coral);
+      }
+
+      /* ---------- Cue Timing & Piecewise Mapping ---------- */
+      const CUE_DEFS = [
+        { key: 'notToDo', label: 'নিয়ম #১ (পেইনকিলার)', base: 11 },
+        { key: 'step1', label: 'ধাপ ১ (৪৮ ঘণ্টা)', base: 28 },
+        { key: 'step2', label: 'ধাপ ২ (বিপদ সংকেত)', base: 37.5 },
+        { key: 'step3', label: 'ধাপ ৩ (স্যালাইন/পানি)', base: 55 },
+        { key: 'cbc', label: 'সিবিসি (HCT)', base: 65 },
+        { key: 'outro', label: 'জরুরি নম্বর (১৬২৬৩)', base: 77 }
+      ];
+      let sceneCues = CUE_DEFS.map(d => d.base);
+
+      function resetSceneCues() {
+        sceneCues = CUE_DEFS.map(d => +(d.base / BASE_DURATION * durationSec).toFixed(2));
+        renderSyncPanel();
+      }
+
+      function mapToBaseTime(seconds) {
+        const clamped = clamp(seconds, 0, durationSec);
+        const srcPts = [0, ...sceneCues, durationSec];
+        const dstPts = [0, ...CUE_DEFS.map(d => d.base), BASE_DURATION];
+        for (let i = 0; i < srcPts.length - 1; i++) {
+          const a = srcPts[i], b = srcPts[i + 1];
+          if (clamped <= b || i === srcPts.length - 2) {
+            const frac = b > a ? clamp((clamped - a) / (b - a)) : 0;
+            return lerp(dstPts[i], dstPts[i + 1], frac);
+          }
+        }
+        return BASE_DURATION;
+      }
+
+      function mapFromBaseTime(baseSec) {
+        const dstPts = [0, ...CUE_DEFS.map(d => d.base), BASE_DURATION];
+        const srcPts = [0, ...sceneCues, durationSec];
+        for (let i = 0; i < dstPts.length - 1; i++) {
+          const a = dstPts[i], b = dstPts[i + 1];
+          if (baseSec <= b || i === dstPts.length - 2) {
+            const frac = b > a ? clamp((baseSec - a) / (b - a)) : 0;
+            return lerp(srcPts[i], srcPts[i + 1], frac);
+          }
+        }
+        return durationSec;
+      }
+
+      function renderAt(seconds) {
+        const clamped = clamp(seconds, 0, durationSec);
+        const t = mapToBaseTime(clamped);
+
+        ctx.fillStyle = FV.ivory;
+        ctx.fillRect(0, 0, W, H);
+
+        if (t < 11) renderHook(t);
+        else if (t < 28) renderNotToDo(t);
+        else if (t < 65) renderActionPlan(t);
+        else if (t < 77) renderCBC(t);
+        else renderOutro(t);
+
+        ctx.fillStyle = 'rgba(23, 34, 53, 0.12)';
+        ctx.fillRect(0, 0, W, 10);
+        ctx.fillStyle = FV.cobalt;
+        ctx.fillRect(0, 0, W * (clamped / durationSec), 10);
+      }
+
+      /* ---------- Web Audio Engine ---------- */
+      let audioCtx = null, masterGain = null, musicGain = null, sfxGain = null, voGain = null;
+      let voBuffer = null, voSource = null, voEnabled = true, musicEnabled = true, sfxEnabled = true;
+      let schedulerTimer = null, nextBeatTime = 0, beatIdx = 0, triggeredCues = new Set();
+
+      const SFX_CUES = [
+        { t: 0.4, type: 'pop' }, { t: 5.0, type: 'whoosh' }, { t: 11.1, type: 'pop' },
+        { t: 15.2, type: 'buzzer' }, { t: 20.0, type: 'pop' }, { t: 28.1, type: 'whoosh' },
+        { t: 37.6, type: 'tick' }, { t: 55.1, type: 'pop' }, { t: 65.1, type: 'whoosh' },
+        { t: 77.1, type: 'pop' }
+      ];
+
+      function updateMusicGainLevel() {
+        if (!musicGain) return;
+        musicGain.gain.value = musicEnabled ? (voBuffer && voEnabled ? 0.13 : 0.26) : 0;
+      }
+
+      function ensureAudio(destNode = null) {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.85;
+          musicGain = audioCtx.createGain();
+          sfxGain = audioCtx.createGain();
+          voGain = audioCtx.createGain();
+          updateMusicGainLevel();
+          sfxGain.gain.value = sfxEnabled ? 0.5 : 0;
+          voGain.gain.value = voEnabled ? 1.0 : 0;
+          musicGain.connect(masterGain);
+          sfxGain.connect(masterGain);
+          voGain.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+        if (destNode) masterGain.connect(destNode);
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+
+      function stopVoiceoverSource() {
+        if (voSource) { try { voSource.stop(); } catch (e) {} try { voSource.disconnect(); } catch (e) {} voSource = null; }
+      }
+
+      function startVoiceoverAt(offsetSec) {
+        stopVoiceoverSource();
+        if (!voBuffer || !audioCtx || offsetSec >= voBuffer.duration) return;
+        voSource = audioCtx.createBufferSource();
+        voSource.buffer = voBuffer;
+        voSource.connect(voGain);
+        voSource.start(0, Math.max(0, offsetSec));
+      }
+
+      function playTone(freq, dur, type = 'triangle', gainPeak = 0.25, target = musicGain, when = 0) {
+        if (!audioCtx) return;
+        const now = when || audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainPeak, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g); g.connect(target);
+        osc.start(now); osc.stop(now + dur + 0.03);
+      }
+
+      function triggerSfx(type, when = 0) {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = when || audioCtx.currentTime;
+        if (type === 'pop') playTone(520, 0.10, 'sine', 0.35, sfxGain, now);
+        else if (type === 'whoosh') playTone(220, 0.22, 'triangle', 0.30, sfxGain, now);
+        else if (type === 'buzzer') playTone(140, 0.25, 'sawtooth', 0.24, sfxGain, now);
+        else if (type === 'tick') playTone(740, 0.06, 'sine', 0.20, sfxGain, now);
+      }
+
+      const BASS_NOTES = [98.0, 98.0, 110.0, 82.41];
+      const ARP_NOTES = [392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0, 392.0];
+
+      function scheduleMusicTick() {
+        if (!playing || !audioCtx) return;
+        while (nextBeatTime < audioCtx.currentTime + 0.15) {
+          if (musicEnabled) {
+            const fade = currentTime > durationSec - 3 ? clamp((durationSec - currentTime) / 3) : 1;
+            const b = beatIdx % 8;
+            if (b % 2 === 0) playTone(BASS_NOTES[(beatIdx >> 1) % BASS_NOTES.length], 0.38, 'sine', 0.30 * fade, musicGain, nextBeatTime);
+            playTone(ARP_NOTES[b], 0.20, 'triangle', 0.15 * fade, musicGain, nextBeatTime);
+          }
+          nextBeatTime += 0.28;
+          beatIdx++;
+        }
+      }
+
+      /* ---------- Audio-clock-locked playback ---------- */
+      let playing = false, currentTime = 0, playAnchorCtxTime = 0, playAnchorOffset = 0, rafId = 0;
+
+      function updateUI() {
+        scrubber.max = durationSec.toFixed(2);
+        scrubber.value = currentTime.toFixed(2);
+        timeLabel.textContent = `${fmtTime(currentTime)} / ${fmtTime(durationSec)}`;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+      }
+
+      function cueScaledTime(cue) { return mapFromBaseTime(cue.t); }
+
+      function tick() {
+        if (!playing) return;
+        const prevTime = currentTime;
+        if (audioCtx) currentTime = playAnchorOffset + (audioCtx.currentTime - playAnchorCtxTime);
+
+        for (const cue of SFX_CUES) {
+          const ct = cueScaledTime(cue);
+          if (ct >= prevTime && ct <= currentTime && !triggeredCues.has(cue.t)) {
+            triggeredCues.add(cue.t);
+            triggerSfx(cue.type);
+          }
+        }
+
+        if (currentTime >= durationSec) {
+          currentTime = durationSec; playing = false;
+          stopVoiceoverSource(); clearInterval(schedulerTimer);
+          renderAt(currentTime); updateUI(); return;
+        }
+        renderAt(currentTime); updateUI();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlay() {
+        ensureAudio();
+        if (currentTime >= durationSec) { currentTime = 0; triggeredCues.clear(); }
+        playing = true;
+        playAnchorCtxTime = audioCtx.currentTime;
+        playAnchorOffset = currentTime;
+        nextBeatTime = audioCtx.currentTime + 0.05;
+        clearInterval(schedulerTimer);
+        schedulerTimer = setInterval(scheduleMusicTick, 60);
+        startVoiceoverAt(currentTime);
+        updateUI();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlay() {
+        playing = false; stopVoiceoverSource();
+        cancelAnimationFrame(rafId); clearInterval(schedulerTimer);
+        updateUI();
+      }
+
+      playBtn.addEventListener('click', () => (playing ? pausePlay() : startPlay()));
+      restartBtn.addEventListener('click', () => { currentTime = 0; triggeredCues.clear(); renderAt(0); startPlay(); });
+
+      scrubber.addEventListener('input', () => {
+        currentTime = parseFloat(scrubber.value);
+        triggeredCues = new Set(SFX_CUES.filter(c => cueScaledTime(c) <= currentTime).map(c => c.t));
+        if (playing && audioCtx) { playAnchorCtxTime = audioCtx.currentTime; playAnchorOffset = currentTime; startVoiceoverAt(currentTime); }
+        renderAt(currentTime); updateUI();
+      });
+
+      musicBtn.addEventListener('click', () => {
+        musicEnabled = !musicEnabled;
+        musicBtn.textContent = `Music: ${musicEnabled ? 'On' : 'Off'}`;
+        musicBtn.classList.toggle('on', musicEnabled);
+        updateMusicGainLevel();
+      });
+
+      sfxBtn.addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        sfxBtn.textContent = `SFX: ${sfxEnabled ? 'On' : 'Off'}`;
+        sfxBtn.classList.toggle('on', sfxEnabled);
+        if (sfxGain) sfxGain.gain.value = sfxEnabled ? 0.5 : 0;
+      });
+
+      function renderSyncPanel() {
+        syncPanel.innerHTML = '';
+        CUE_DEFS.forEach((def, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'cue-chip';
+          const lbl = document.createElement('span'); lbl.textContent = def.label;
+          const inp = document.createElement('input');
+          inp.type = 'number'; inp.step = '0.1'; inp.min = '0'; inp.max = durationSec.toFixed(1);
+          inp.value = sceneCues[idx].toFixed(1);
+          inp.addEventListener('change', () => {
+            const minV = idx === 0 ? 0.2 : sceneCues[idx - 1] + 0.2;
+            const maxV = idx === sceneCues.length - 1 ? durationSec - 0.2 : sceneCues[idx + 1] - 0.2;
+            sceneCues[idx] = clamp(parseFloat(inp.value) || sceneCues[idx], minV, maxV);
+            inp.value = sceneCues[idx].toFixed(1);
+            renderAt(currentTime);
+          });
+          const markBtn = document.createElement('button');
+          markBtn.type = 'button'; markBtn.textContent = 'Set';
+          markBtn.addEventListener('click', () => {
+            const minV = idx === 0 ? 0.2 : sceneCues[idx - 1] + 0.2;
+            const maxV = idx === sceneCues.length - 1 ? durationSec - 0.2 : sceneCues[idx + 1] - 0.2;
+            sceneCues[idx] = +clamp(currentTime, minV, maxV).toFixed(2);
+            inp.value = sceneCues[idx].toFixed(1);
+            renderAt(currentTime);
+          });
+          chip.append(lbl, inp, markBtn);
+          syncPanel.appendChild(chip);
+        });
+        const rst = document.createElement('button');
+        rst.type = 'button'; rst.textContent = 'Reset';
+        rst.addEventListener('click', () => { resetSceneCues(); renderAt(currentTime); });
+        syncPanel.appendChild(rst);
+      }
+
+      syncToggleBtn.addEventListener('click', () => {
+        const open = syncPanel.classList.toggle('open');
+        syncToggleBtn.classList.toggle('on', open);
+        if (open && !syncPanel.children.length) renderSyncPanel();
+      });
+      renderSyncPanel();
+
+      voLoadBtn.addEventListener('click', () => voInput.click());
+      voInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        pausePlay();
+        exportStatus.textContent = `Loading ${file.name}...`;
+        try {
+          ensureAudio();
+          const buf = await file.arrayBuffer();
+          voBuffer = await audioCtx.decodeAudioData(buf);
+          durationSec = Math.max(5, voBuffer.duration);
+          resetSceneCues();
+          currentTime = 0; triggeredCues.clear();
+          voBtn.hidden = false; voEnabled = true; voBtn.textContent = 'VO: On'; voBtn.classList.add('on');
+          if (voGain) voGain.gain.value = 1.0;
+          updateMusicGainLevel();
+          voLoadBtn.textContent = `VO: ${file.name.slice(0, 18)}${file.name.length > 18 ? '…' : ''}`;
+          exportStatus.textContent = `Voiceover synced (${fmtTime(durationSec)})`;
+          renderAt(0); updateUI();
+        } catch (err) { exportStatus.textContent = 'Could not decode audio file.'; }
+      });
+
+      voBtn.addEventListener('click', () => {
+        voEnabled = !voEnabled;
+        voBtn.textContent = `VO: ${voEnabled ? 'On' : 'Off'}`;
+        voBtn.classList.toggle('on', voEnabled);
+        if (voGain) voGain.gain.value = voEnabled ? 1.0 : 0;
+        updateMusicGainLevel();
+      });
+
+      /* ---------- MP4 / Video Export ---------- */
+      exportBtn.addEventListener('click', async () => {
+        if (typeof MediaRecorder === 'undefined') { exportStatus.textContent = 'MediaRecorder unsupported here.'; return; }
+        pausePlay(); exportBtn.disabled = true; exportStatus.textContent = 'Preparing export...';
+
+        const mp4Types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=h264,aac', 'video/mp4'];
+        const webmTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        let mimeType = mp4Types.find((m) => MediaRecorder.isTypeSupported(m));
+        let ext = 'mp4';
+        if (!mimeType) { mimeType = webmTypes.find((m) => MediaRecorder.isTypeSupported(m)); ext = 'webm'; }
+        if (!mimeType) { exportStatus.textContent = 'No supported MIME type.'; exportBtn.disabled = false; return; }
+
+        const stream = canvas.captureStream(FPS);
+        const hasAudio = musicEnabled || sfxEnabled || (voBuffer && voEnabled);
+        if (hasAudio) {
+          ensureAudio();
+          const audioDest = audioCtx.createMediaStreamDestination();
+          masterGain.connect(audioDest);
+          audioDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+        }
+
+        const chunks = [];
+        const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+        const done = new Promise((resolve) => {
+          rec.onstop = () => {
+            stopVoiceoverSource();
+            const blob = new Blob(chunks, { type: mimeType });
+            if (!blob.size) { exportStatus.textContent = 'Export failed (0 bytes).'; exportBtn.disabled = false; resolve(); return; }
+            const url = URL.createObjectURL(blob);
+            const filename = `aedes-diary-v2-flat-vector.${ext}`;
+            const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
+            const label = ext === 'mp4' ? `Download MP4 (${sizeMb} MB)` : `Download WebM (${sizeMb} MB)`;
+
+            async function triggerSave(fromClick = false) {
+              if (fromClick && typeof window.showSaveFilePicker === 'function') {
+                try {
+                  const h = await window.showSaveFilePicker({ suggestedName: filename });
+                  const w = await h.createWritable(); await w.write(blob); await w.close(); return;
+                } catch (err) { if (err && err.name === 'AbortError') return; }
+              }
+              const a = document.createElement('a');
+              a.href = url; a.download = filename; a.rel = 'noopener'; a.style.display = 'none';
+              document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 250);
+            }
+
+            const modal = document.getElementById('exportModal');
+            document.getElementById('exportModalSave').onclick = () => triggerSave(true);
+            document.getElementById('exportModalOpen').onclick = () => window.open(url, '_blank', 'noopener');
+            document.getElementById('exportModalClose').onclick = () => modal.classList.remove('open');
+            document.getElementById('exportModalTitle').textContent = `${ext.toUpperCase()} Ready (${sizeMb} MB)`;
+            document.getElementById('exportVideoPreview').src = url;
+
+            exportStatus.innerHTML = '';
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button'; dlBtn.className = 'export'; dlBtn.textContent = label;
+            dlBtn.addEventListener('click', () => {
+              const win = window.open(url, '_blank', 'noopener');
+              if (!win) { triggerSave(true); modal.classList.add('open'); }
+            });
+            exportStatus.appendChild(dlBtn);
+            exportBtn.disabled = false;
+            resolve();
+          };
+        });
+
+        currentTime = 0; triggeredCues.clear(); rec.start(250);
+        if (hasAudio && voBuffer && voEnabled) startVoiceoverAt(0);
+        const totalFrames = Math.ceil(durationSec * FPS);
+        const startPerf = performance.now();
+        if (audioCtx) nextBeatTime = audioCtx.currentTime + 0.05;
+
+        for (let f = 0; f <= totalFrames; f++) {
+          const targetT = Math.min(durationSec, f / FPS);
+          const prevT = currentTime; currentTime = targetT;
+          for (const cue of SFX_CUES) {
+            const ct = cueScaledTime(cue);
+            if (ct >= prevT && ct <= currentTime && !triggeredCues.has(cue.t)) { triggeredCues.add(cue.t); triggerSfx(cue.type); }
+          }
+          if (audioCtx && (musicEnabled || sfxEnabled)) scheduleMusicTick();
+          renderAt(currentTime); updateUI();
+          exportStatus.textContent = `Rendering ${Math.round((f / totalFrames) * 100)}%`;
+          await new Promise((r) => setTimeout(r, Math.max(0, targetT * 1000 - (performance.now() - startPerf))));
+        }
+
+        rec.stop(); await done;
+      });
+
+      const waitFonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      waitFonts.then(() => { renderAt(0); updateUI(); });
+    })();
+  </script>
+</body>
+</html>
