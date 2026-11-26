@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>কী করব? — পর্ব ০২: ককটেল ও অগ্নিকাণ্ডে বাস নিরাপত্তা (Flat Vector)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Courier+Prime:wght@400;700&family=Noto+Sans+Bengali:wght@500;700;800&display=swap" />
+  <style>
+    :root {
+      --bg: #0f1623;
+      --panel: #172235;
+      --ink: #f6f5ee;
+      --muted: #9aa7bd;
+      --accent: #ff765e;
+      --teal: #16b99a;
+      --yellow: #ffc65c;
+      --cobalt: #4667ff;
+      --border: rgba(246, 245, 238, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Archivo', 'Noto Sans Bengali', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100dvh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+      gap: 10px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .badge {
+      font-family: 'Courier Prime', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--cobalt);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta { font-family: 'Courier Prime', monospace; font-size: 12px; color: var(--muted); }
+    .stage-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; }
+    .canvas-frame {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border);
+      background: #f6f5ee;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timeline-row { display: flex; align-items: center; gap: 10px; }
+    .time { font-family: 'Courier Prime', monospace; font-size: 12px; color: var(--ink); min-width: 84px; }
+    input[type="range"] { flex: 1; accent-color: var(--cobalt); cursor: pointer; height: 6px; }
+    .btn-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--cobalt); border-color: transparent; color: #fff; }
+    button.primary:hover:not(:disabled) { background: #5a77ff; }
+    button.toggle.on { background: rgba(22, 185, 154, 0.24); border-color: rgba(22, 185, 154, 0.7); }
+    button.export { background: var(--yellow); color: #172235; border-color: transparent; }
+    button.export:hover:not(:disabled) { background: #ffd47d; }
+    .status { font-family: 'Courier Prime', monospace; font-size: 11.5px; color: var(--muted); }
+    .sync-panel {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+    .sync-panel.open { display: flex; }
+    .cue-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-family: 'Courier Prime', monospace;
+      font-size: 11px;
+    }
+    .cue-chip input {
+      width: 52px;
+      background: #0f1623;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-family: inherit;
+      font-size: 11px;
+    }
+    .cue-chip button { padding: 2px 6px; font-size: 10.5px; border-radius: 4px; }
+    .export-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      padding: 20px;
+    }
+    .export-modal.open { display: flex; }
+    .export-modal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 420px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .export-modal-card video { width: 100%; max-height: 62dvh; border-radius: 8px; background: #000; }
+    .export-modal-hint { font-family: 'Courier Prime', monospace; font-size: 11px; color: var(--muted); line-height: 1.4; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <span class="badge">FLAT VECTOR · 9:16</span>
+        <span class="title">কী করব? — পর্ব ০২: ককটেল ও অগ্নিকাণ্ডে বাস নিরাপত্তা</span>
+      </div>
+      <span class="meta">1080×1920 @ 30fps</span>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="stage" width="1080" height="1920"></canvas>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <div class="timeline-row">
+        <span class="time" id="timeLabel">0:00 / 1:30</span>
+        <input id="scrubber" type="range" min="0" max="90" step="0.033" value="0" aria-label="Seek timeline" />
+      </div>
+      <div class="btn-row">
+        <div class="btn-group">
+          <button id="playBtn" class="primary" type="button">Play</button>
+          <button id="restartBtn" type="button">Restart</button>
+          <button id="musicBtn" class="toggle on" type="button">Music: On</button>
+          <button id="sfxBtn" class="toggle on" type="button">SFX: On</button>
+          <button id="voLoadBtn" type="button">Load Voiceover (MP3)</button>
+          <input id="voInput" type="file" accept="audio/*" hidden />
+          <button id="voBtn" class="toggle on" type="button" hidden>VO: On</button>
+          <button id="syncToggleBtn" type="button">Sync Timing</button>
+        </div>
+        <div class="btn-group">
+          <span class="status" id="exportStatus">Ready</span>
+          <button id="exportBtn" class="export" type="button">Export MP4</button>
+        </div>
+      </div>
+      <div class="sync-panel" id="syncPanel"></div>
+    </footer>
+  </div>
+
+  <div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-label="Exported Video">
+    <div class="export-modal-card">
+      <div class="btn-row">
+        <strong id="exportModalTitle">Export Ready</strong>
+        <button id="exportModalClose" type="button">Close</button>
+      </div>
+      <video id="exportVideoPreview" controls playsinline></video>
+      <div class="btn-group">
+        <button id="exportModalSave" class="export" type="button">Save Video</button>
+        <button id="exportModalOpen" type="button">Open in New Tab</button>
+      </div>
+      <p class="export-modal-hint">If your preview pane blocks direct file downloads, right-click the video above → <b>Save Video As…</b> or open this HTML file in Chrome/Safari.</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const W = 1080;
+      const H = 1920;
+      const BASE_DURATION = 90;
+      let durationSec = BASE_DURATION;
+      const FPS = 30;
+
+      const FV = {
+        ink: '#172235',
+        ivory: '#F6F5EE',
+        card: '#FFFFFF',
+        cobalt: '#4667FF',
+        teal: '#16B99A',
+        coral: '#FF765E',
+        amber: '#FFC65C',
+        periwinkle: '#A3A5F4',
+        slate: '#73819A',
+        mist: '#E8EBF2'
+      };
+
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const playBtn = document.getElementById('playBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const musicBtn = document.getElementById('musicBtn');
+      const sfxBtn = document.getElementById('sfxBtn');
+      const voLoadBtn = document.getElementById('voLoadBtn');
+      const voInput = document.getElementById('voInput');
+      const voBtn = document.getElementById('voBtn');
+      const syncToggleBtn = document.getElementById('syncToggleBtn');
+      const syncPanel = document.getElementById('syncPanel');
+      const scrubber = document.getElementById('scrubber');
+      const timeLabel = document.getElementById('timeLabel');
+      const exportBtn = document.getElementById('exportBtn');
+      const exportStatus = document.getElementById('exportStatus');
+
+      const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const invLerp = (a, b, v) => clamp((v - a) / (b - a));
+      const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+      const easeInOut = (t) => {
+        t = clamp(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const easeBack = (t) => {
+        t = clamp(t);
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+      const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+      /* ---------- Flat Vector Helpers ---------- */
+      function drawVectorCard(x, y, w, h, opts = {}) {
+        const { fill = FV.card, r = 28, stroke = null, lw = 4, shadow = true } = opts;
+        ctx.save();
+        if (shadow) {
+          ctx.shadowColor = 'rgba(23, 34, 53, 0.08)';
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 14;
+        }
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        ctx.restore();
+      }
+
+      function drawPill(text, cx, cy, bg, fg, scale = 1, font = '800 30px "Noto Sans Bengali", sans-serif') {
+        if (scale <= 0.01) return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.font = font;
+        const m = ctx.measureText(text);
+        const pw = m.width + 52;
+        const ph = 64;
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+        ctx.fill();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 0, 2);
+        ctx.restore();
+      }
+
+      function drawWrappedText(text, x, y, maxW, lineH, font, color, align = 'left') {
+        ctx.save();
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'top';
+        const words = text.split(' ');
+        let line = '';
+        let cy = y;
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x, cy);
+            line = words[i];
+            cy += lineH;
+          } else line = test;
+        }
+        if (line) ctx.fillText(line, x, cy);
+        ctx.restore();
+      }
+
+      function drawHeader(stepNum, titleText, accent = FV.cobalt) {
+        ctx.save();
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.roundRect(64, 72, 170, 52, 26);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 24px "Noto Sans Bengali", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stepNum, 149, 99);
+
+        ctx.fillStyle = FV.ink;
+        ctx.font = '800 32px "Noto Sans Bengali", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(titleText, 256, 99);
+        ctx.restore();
+      }
+
+      function drawCaptionBar(mainText, subText, accent = FV.coral) {
+        ctx.save();
+        ctx.fillStyle = FV.ink;
+        ctx.beginPath();
+        ctx.roundRect(56, 1595, W - 112, 232, 28);
+        ctx.fill();
+
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.roundRect(80, 1624, 12, 174, 6);
+        ctx.fill();
+
+        drawWrappedText(mainText, 118, 1622, W - 196, 54, '800 38px "Noto Sans Bengali", sans-serif', FV.ivory);
+        if (subText) {
+          ctx.fillStyle = FV.amber;
+          ctx.font = '700 25px "Noto Sans Bengali", sans-serif';
+          ctx.fillText(subText, 118, 1764);
+        }
+        ctx.restore();
+      }
+
+      function drawVectorCross(cx, cy, size, p, color = FV.coral) {
+        p = clamp(p);
+        if (p <= 0) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        const h = size / 2;
+        const p1 = clamp(p * 2);
+        const p2 = clamp((p - 0.5) * 2);
+        ctx.beginPath();
+        ctx.moveTo(cx - h, cy - h);
+        ctx.lineTo(lerp(cx - h, cx + h, p1), lerp(cy - h, cy + h, p1));
+        ctx.stroke();
+        if (p2 > 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx + h, cy - h);
+          ctx.lineTo(lerp(cx + h, cx - h, p2), lerp(cy - h, cy + h, p2));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      /* ---------- SCENE 1: 0:00 - 0:13 THE SITUATION & HOOK ---------- */
+      function renderHook(t) {
+        const p = clamp(t / 13);
+        drawHeader('পর্ব ০২', 'ককটেল ও অগ্নিকাণ্ডে বাস নিরাপত্তা', FV.coral);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 118, 94, 0.08)';
+        ctx.beginPath();
+        ctx.arc(540, 620, 380 * easeOut(invLerp(0, 0.3, p)), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const cardY = lerp(240, 180, easeOut(invLerp(0, 0.14, p)));
+        drawVectorCard(72, cardY, 936, 700, { r: 36 });
+
+        // Vector road + moving flat-vector bus
+        ctx.save();
+        ctx.translate(140, cardY + 120);
+        ctx.fillStyle = FV.ink;
+        ctx.beginPath();
+        ctx.roundRect(0, 190, 800, 90, 20);
+        ctx.fill();
+        ctx.fillStyle = FV.amber;
+        for (let d = 0; d < 7; d++) {
+          ctx.beginPath();
+          ctx.roundRect(36 + d * 110, 229, 60, 12, 6);
+          ctx.fill();
+        }
+
+        const busX = lerp(30, 200, easeOut(invLerp(0.05, 0.42, p)));
+        ctx.fillStyle = FV.cobalt;
+        ctx.beginPath();
+        ctx.roundRect(busX, 34, 410, 166, 26);
+        ctx.fill();
+        for (let w = 0; w < 4; w++) {
+          ctx.fillStyle = FV.ivory;
+          ctx.beginPath();
+          ctx.roundRect(busX + 26 + w * 92, 60, 72, 56, 12);
+          ctx.fill();
+        }
+        ctx.fillStyle = FV.ink;
+        ctx.beginPath();
+        ctx.arc(busX + 90, 204, 30, 0, Math.PI * 2);
+        ctx.arc(busX + 320, 204, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = FV.mist;
+        ctx.beginPath();
+        ctx.arc(busX + 90, 204, 13, 0, Math.PI * 2);
+        ctx.arc(busX + 320, 204, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vector flame hazard
+        const hazP = easeBack(invLerp(0.28, 0.46, p));
+        if (hazP > 0.01) {
+          ctx.save();
+          ctx.translate(busX + 350, 24);
+          ctx.scale(hazP, hazP);
+          ctx.fillStyle = FV.coral;
+          ctx.beginPath();
+          ctx.moveTo(0, -56);
+          ctx.quadraticCurveTo(44, -8, 26, 32);
+          ctx.quadraticCurveTo(0, 52, -26, 32);
+          ctx.quadraticCurveTo(-44, -8, 0, -56);
+          ctx.fill();
+          ctx.fillStyle = FV.amber;
+          ctx.beginPath();
+          ctx.arc(0, 12, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        drawPill('⚠️ ককটেল হামলা ও বাসে অগ্নিসংযোগ', 540, cardY + 510, FV.coral, '#fff', easeBack(invLerp(0.32, 0.46, p)), '800 32px "Noto Sans Bengali", sans-serif');
+
+        const lowerP = easeOut(invLerp(0.54, 0.76, p));
+        if (lowerP > 0) {
+          drawVectorCard(72, 930 + (1 - lowerP) * 50, 936, 580, { r: 36 });
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('অস্থিরতায় গণপরিবহনে চলাচল এখন ঝুঁকিপূর্ণ', 124, 1020);
+          ctx.fillStyle = FV.slate;
+          ctx.font = '700 28px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('যানজট, অগ্নিসংযোগ ও আকস্মিক হামলার মুখে—', 124, 1090);
+          drawPill('আমি এখন কী করব?', 540, 1280, FV.amber, FV.ink, easeBack(invLerp(0.68, 0.86, p)), '900 46px "Noto Sans Bengali", sans-serif');
+        }
+
+        drawCaptionBar('রাস্তায় অস্থিরতা, বাসে আগুন ও ককটেল ঝুঁকি!', 'আতঙ্কিত না হয়ে জেনে রাখুন জীবন বাঁচানোর উপায়', FV.coral);
+      }
+
+      /* ---------- SCENE 2: 0:13 - 0:29 SEAT CHOICE & BEFORE BOARDING ---------- */
+      function renderBeforeBoarding(t) {
+        const p = clamp((t - 13) / 16);
+        drawHeader('সতর্কতা #০১', 'বাসে ওঠার আগে ও সিট নির্বাচন', FV.cobalt);
+
+        drawVectorCard(72, 180, 936, 650, { r: 36 });
+        ctx.fillStyle = FV.ink;
+        ctx.font = '800 34px "Noto Sans Bengali", sans-serif';
+        ctx.fillText('বাসের ভেতর কোথায় বসা নিরাপদ?', 124, 255);
+
+        // Top-down rounded vector bus cabin
+        ctx.fillStyle = FV.mist;
+        ctx.beginPath();
+        ctx.roundRect(124, 305, 832, 290, 44);
+        ctx.fill();
+
+        // Exit door indicator
+        ctx.fillStyle = FV.teal;
+        ctx.beginPath();
+        ctx.roundRect(184, 582, 130, 22, 11);
+        ctx.fill();
+        ctx.font = '800 22px "Noto Sans Bengali", sans-serif';
+        ctx.fillText('প্রধান দরজা', 184, 636);
+
+        // Window seats (coral)
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = 'rgba(255, 118, 94, 0.25)';
+          ctx.strokeStyle = FV.coral;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(220 + i * 160, 330, 106, 66, 16);
+          ctx.fill();
+          ctx.stroke();
+        }
+        drawVectorCross(540, 363, 96, invLerp(0.15, 0.35, p), FV.coral);
+        ctx.fillStyle = FV.coral;
+        ctx.font = '800 25px "Noto Sans Bengali", sans-serif';
+        ctx.fillText('❌ জানালার একদম ধারের সিট ও পেছনের কোণা এড়িয়ে চলুন', 164, 710);
+
+        // Safe aisle/exit seat (teal)
+        const safeP = easeBack(invLerp(0.40, 0.58, p));
+        if (safeP > 0.01) {
+          ctx.fillStyle = 'rgba(22, 185, 154, 0.25)';
+          ctx.strokeStyle = FV.teal;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.roundRect(205, 480, 150, 82, 18);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const c1 = easeOut(invLerp(0.45, 0.62, p));
+        if (c1 > 0) {
+          drawVectorCard(72, 875, 936, 300, { r: 32, stroke: FV.teal, lw: 4 });
+          drawPill('✅ দরজার কাছাকাছি বা মাঝের করিডোর সিট', 430, 955, FV.teal, '#fff', c1, '800 28px "Noto Sans Bengali", sans-serif');
+          drawWrappedText(
+            'হামলা বা আগুন লাগলে জানালা দিয়ে ছোড়া বস্তু থেকে দূরে থাকুন এবং দ্রুত বের হওয়ার পথে থাকুন।',
+            124, 1015, 832, 48, '700 29px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+        }
+
+        const c2 = easeOut(invLerp(0.68, 0.86, p));
+        if (c2 > 0) {
+          drawVectorCard(72, 1215, 936, 300, { fill: FV.ink, r: 32 });
+          drawWrappedText(
+            'রাস্তায় হঠাৎ ভিড়, স্লোগান বা টায়ার জ্বলতে দেখলে আগেই নিরাপদ স্থানে বাস থেকে নেমে পড়ুন।',
+            124, 1275, 832, 54, '800 32px "Noto Sans Bengali", sans-serif', FV.ivory
+          );
+        }
+
+        drawCaptionBar('❌ জানালার ধার নয়  |  ✅ দরজার কাছে সিট নিন', 'সন্দেহজনক ভিড় বা অবরোধ দেখলে আগেই নেমে যান', FV.teal);
+      }
+
+      /* ---------- SCENE 3: 0:29 - 1:04 THE 3-STEP EMERGENCY PLAN ---------- */
+      function renderEmergencySteps(t) {
+        const local = t - 29;
+        drawHeader('করণীয় ৩ ধাপ', 'আগুন বা ককটেল হামলা হলে কী করবেন', FV.teal);
+
+        if (local < 10) {
+          const p = clamp(local / 10);
+          drawVectorCard(72, 180, 936, 1340, { r: 36 });
+          drawPill('ধাপ ১ · নিচু হোন ও নাক-মুখ ঢাকুন', 420, 275, FV.ink, FV.amber, easeBack(invLerp(0, 0.16, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          drawWrappedText(
+            'বিস্ফোরণ বা কাচ ভাঙার শব্দ শুনলে মুহূর্তেই মাথা নিচু করে সিটের আড়ালে যান।',
+            124, 355, 832, 56, '800 38px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+
+          drawVectorCard(124, 545, 832, 470, { fill: FV.mist, r: 32, shadow: false });
+          ctx.save();
+          ctx.translate(540, 760);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = FV.teal;
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.roundRect(-170, -100, 340, 190, 32);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 34px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('রুমাল / কাপড়ে নাক-মুখ ঢাকুন', 0, 8);
+          ctx.fillStyle = FV.coral;
+          ctx.font = '700 25px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('বিষাক্ত ধোঁয়া ফুসফুসে ঢুকতে দেবেন না', 0, 140);
+          ctx.restore();
+
+          drawWrappedText(
+            'আগুনের চেয়েও বেশি ক্ষতি করে ঘন কালো ধোঁয়া — নিচু হয়ে শ্বাস নিন।',
+            124, 1110, 832, 52, '800 34px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+
+          drawCaptionBar('ধাপ ১: মাথা নিচু করুন ও নাক-মুখ ঢাকুন', 'জানালা থেকে দূরে সরে ধোঁয়া থেকে বাঁচুন', FV.coral);
+        } else if (local < 25) {
+          const p = clamp((local - 10) / 15);
+          drawPill('ধাপ ২ · দ্রুত ও শান্তভাবে বের হোন', 400, 225, FV.coral, '#fff', easeBack(invLerp(0, 0.14, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          const tips = [
+            { bn: 'ব্যাগ বা মালামাল ফেলে রাখুন', sub: 'জিনিস নিতে গিয়ে ১ সেকেন্ডও নষ্ট নয়', c: FV.coral },
+            { bn: 'দরজা আটকে গেলে জানালা ভাঙুন', sub: 'জানালার কোণায় শক্ত বস্তু দিয়ে আঘাত করুন', c: FV.cobalt },
+            { bn: 'ধাক্কাধাক্কি না করে বের হোন', sub: 'নিচে পড়ে গেলে পদদলিত হওয়ার ঝুঁকি বাড়ে', c: FV.teal }
+          ];
+          tips.forEach((tp, idx) => {
+            const fp = easeBack(invLerp(0.10 + idx * 0.22, 0.26 + idx * 0.22, p));
+            if (fp <= 0.01) return;
+            const y = 310 + idx * 380;
+            drawVectorCard(72, y, 936, 320, { r: 32, stroke: tp.c, lw: 4 });
+            ctx.fillStyle = tp.c;
+            ctx.beginPath();
+            ctx.arc(176, y + 160, 52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = '900 42px "Noto Sans Bengali", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(['১', '২', '৩'][idx], 176, y + 174);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = FV.ink;
+            ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(tp.bn, 260, y + 132);
+            ctx.fillStyle = FV.slate;
+            ctx.font = '700 26px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(tp.sub, 260, y + 194);
+          });
+
+          drawCaptionBar('ধাপ ২: ব্যাগ নয়, আগে নিজের জীবন বাঁচান', 'দরজা বা জানালা দিয়ে শান্তভাবে দ্রুত বের হয়ে যান', FV.coral);
+        } else {
+          const p = clamp((local - 25) / 10);
+          drawVectorCard(72, 180, 936, 1340, { r: 36 });
+          drawPill('ধাপ ৩ · কাপড়ে আগুন লাগলে', 360, 275, FV.teal, '#fff', easeBack(invLerp(0, 0.16, p)), '800 30px "Noto Sans Bengali", sans-serif');
+
+          drawWrappedText(
+            'শরীরে বা কাপড়ে আগুন লাগলে ভুলেও দৌড়াবেন না! দৌড়ালে বাতাসে আগুন আরও ছড়ায়।',
+            124, 355, 832, 54, '800 36px "Noto Sans Bengali", sans-serif', FV.ink
+          );
+
+          const sdr = [
+            { title: 'থামুন (Stop)', desc: 'এক জায়গায় স্থির হয়ে দাঁড়ান', col: FV.coral },
+            { title: 'শুয়ে পড়ুন (Drop)', desc: 'মাটিতে শুয়ে মুখে হাত দিন', col: FV.cobalt },
+            { title: 'গড়াগড়ি দিন (Roll)', desc: 'মাটিতে গড়িয়ে আগুন নিভিয়ে ফেলুন', col: FV.teal }
+          ];
+          sdr.forEach((item, idx) => {
+            const sp = easeBack(invLerp(0.14 + idx * 0.18, 0.30 + idx * 0.18, p));
+            if (sp <= 0.01) return;
+            const y = 550 + idx * 255;
+            drawVectorCard(124, y, 832, 210, { fill: FV.mist, r: 28, shadow: false, stroke: item.col, lw: 4 });
+            ctx.fillStyle = item.col;
+            ctx.font = '900 38px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(item.title, 168, y + 90);
+            ctx.fillStyle = FV.ink;
+            ctx.font = '700 28px "Noto Sans Bengali", sans-serif';
+            ctx.fillText(item.desc, 168, y + 148);
+          });
+
+          drawCaptionBar('ধাপ ৩: দৌড়াবেন না — থামুন, শুয়ে পড়ুন, গড়ান!', 'মাটিতে গড়াগড়ি দিয়ে দ্রুত আগুন নিভিয়ে ফেলুন', FV.teal);
+        }
+      }
+
+      /* ---------- SCENE 4: 1:04 - 1:17 ROUTE & RUMOR CHECK ---------- */
+      function renderRouteCheck(t) {
+        const p = clamp((t - 64) / 13);
+        drawHeader('বাস্তবতা যাচাই', 'রুট যাচাই ও লাইভ লোকেশন', FV.cobalt);
+
+        drawVectorCard(72, 180, 936, 1340, { r: 36 });
+        ctx.fillStyle = FV.ink;
+        ctx.font = '800 34px "Noto Sans Bengali", sans-serif';
+        ctx.fillText('যাত্রার আগে ৩টি কাজ নিশ্চিত করুন:', 124, 270);
+
+        const checks = [
+          { t: '১. মূল সড়ক ও ট্রাফিক অবস্থা যাচাইকৃত সংবাদ থেকে দেখুন', c: FV.cobalt },
+          { t: '২. অচেনা গুজব বা আতঙ্কজনক পোস্ট শেয়ার করবেন না', c: FV.coral },
+          { t: '৩. বাসে উঠলে পরিবারকে বাসের নাম ও লাইভ লোকেশন পাঠান', c: FV.teal }
+        ];
+        checks.forEach((ch, idx) => {
+          const cp = easeOut(invLerp(0.08 + idx * 0.2, 0.25 + idx * 0.2, p));
+          if (cp <= 0) return;
+          const y = 345 + idx * 260;
+          drawVectorCard(124, y, 832, 215, { fill: FV.mist, r: 26, shadow: false, stroke: ch.c, lw: 4 });
+          drawWrappedText(ch.t, 164, y + 48, 752, 52, '800 33px "Noto Sans Bengali", sans-serif', FV.ink);
+        });
+
+        drawPill('সচেতনতা ও প্রস্তুতিই সবচেয়ে বড় সুরক্ষা', 540, 1280, FV.ink, FV.amber, easeBack(invLerp(0.55, 0.85, p)), '800 30px "Noto Sans Bengali", sans-serif');
+        drawCaptionBar('যাচাইকৃত তথ্য দেখুন ও লাইভ লোকেশন শেয়ার রাখুন', 'গুজবে কান দেবেন না, পরিবারকে জানিয়ে যাত্রা করুন', FV.amber);
+      }
+
+      /* ---------- SCENE 5: 1:17 - 1:30 LIFELINE OUTRO ---------- */
+      function renderOutro(t) {
+        const p = clamp((t - 77) / 13);
+        drawHeader('জরুরি সহায়তা', 'নম্বরগুলো সেভ রাখুন', FV.coral);
+
+        drawVectorCard(72, 180, 936, 1340, { fill: FV.ink, r: 36 });
+
+        const p1 = easeBack(invLerp(0.08, 0.26, p));
+        if (p1 > 0.01) {
+          ctx.save();
+          ctx.translate(540, 440);
+          ctx.scale(p1, p1);
+          drawVectorCard(-390, -140, 780, 280, { fill: FV.ivory, r: 28, shadow: false });
+          ctx.fillStyle = FV.coral;
+          ctx.font = '900 104px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🔥 ১৬১৬৩', 0, -4);
+          ctx.fillStyle = FV.ink;
+          ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('ফায়ার সার্ভিস ও সিভিল ডিফেন্স', 0, 82);
+          ctx.restore();
+        }
+
+        const p2 = easeBack(invLerp(0.26, 0.44, p));
+        if (p2 > 0.01) {
+          ctx.save();
+          ctx.translate(540, 780);
+          ctx.scale(p2, p2);
+          drawVectorCard(-390, -140, 780, 280, { fill: FV.coral, r: 28, shadow: false });
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 108px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🚨 ৯৯৯', 0, -4);
+          ctx.fillStyle = FV.amber;
+          ctx.font = '800 36px "Noto Sans Bengali", sans-serif';
+          ctx.fillText('জাতীয় জরুরি সেবা (পুলিশ / অ্যাম্বুলেন্স)', 0, 82);
+          ctx.restore();
+        }
+
+        const p3 = easeOut(invLerp(0.48, 0.68, p));
+        if (p3 > 0) {
+          ctx.save();
+          ctx.globalAlpha = p3;
+          ctx.fillStyle = FV.ivory;
+          ctx.font = '800 34px "Noto Sans Bengali", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('সঠিক সময়ে সঠিক সিদ্ধান্তটাই জীবন বাঁচায়।', 540, 1080);
+          drawPill('সবাইকে সচেতন করতে শেয়ার করুন', 540, 1200, FV.amber, FV.ink, 1, '900 32px "Noto Sans Bengali", sans-serif');
+          ctx.restore();
+        }
+
+        ctx.textAlign = 'left';
+        drawCaptionBar('১৬১৬৩ (ফায়ার সার্ভিস)  •  ৯৯৯ (জরুরি সেবা)', 'নিরাপদ থাকুন, সতর্ক থাকুন — ভিডিওটি শেয়ার করুন', FV.coral);
+      }
+
+      /* ---------- Cue Timing & Piecewise Mapping ---------- */
+      const CUE_DEFS = [
+        { key: 'seat', label: 'সিট নির্বাচন', base: 13 },
+        { key: 'step1', label: 'ধাপ ১ (নিচু/ধোঁয়া)', base: 29 },
+        { key: 'step2', label: 'ধাপ ২ (দ্রুত বের হওয়া)', base: 39 },
+        { key: 'step3', label: 'ধাপ ৩ (থামুন-শুন-গড়ান)', base: 54 },
+        { key: 'route', label: 'রুট যাচাই', base: 64 },
+        { key: 'outro', label: 'জরুরি নম্বর (৯৯৯)', base: 77 }
+      ];
+      let sceneCues = CUE_DEFS.map(d => d.base);
+
+      function resetSceneCues() {
+        sceneCues = CUE_DEFS.map(d => +(d.base / BASE_DURATION * durationSec).toFixed(2));
+        renderSyncPanel();
+      }
+
+      function mapToBaseTime(seconds) {
+        const clamped = clamp(seconds, 0, durationSec);
+        const srcPts = [0, ...sceneCues, durationSec];
+        const dstPts = [0, ...CUE_DEFS.map(d => d.base), BASE_DURATION];
+        for (let i = 0; i < srcPts.length - 1; i++) {
+          const a = srcPts[i], b = srcPts[i + 1];
+          if (clamped <= b || i === srcPts.length - 2) {
+            const frac = b > a ? clamp((clamped - a) / (b - a)) : 0;
+            return lerp(dstPts[i], dstPts[i + 1], frac);
+          }
+        }
+        return BASE_DURATION;
+      }
+
+      function mapFromBaseTime(baseSec) {
+        const dstPts = [0, ...CUE_DEFS.map(d => d.base), BASE_DURATION];
+        const srcPts = [0, ...sceneCues, durationSec];
+        for (let i = 0; i < dstPts.length - 1; i++) {
+          const a = dstPts[i], b = dstPts[i + 1];
+          if (baseSec <= b || i === dstPts.length - 2) {
+            const frac = b > a ? clamp((baseSec - a) / (b - a)) : 0;
+            return lerp(srcPts[i], srcPts[i + 1], frac);
+          }
+        }
+        return durationSec;
+      }
+
+      function renderAt(seconds) {
+        const clamped = clamp(seconds, 0, durationSec);
+        const t = mapToBaseTime(clamped);
+
+        ctx.fillStyle = FV.ivory;
+        ctx.fillRect(0, 0, W, H);
+
+        if (t < 13) renderHook(t);
+        else if (t < 29) renderBeforeBoarding(t);
+        else if (t < 64) renderEmergencySteps(t);
+        else if (t < 77) renderRouteCheck(t);
+        else renderOutro(t);
+
+        ctx.fillStyle = 'rgba(23, 34, 53, 0.12)';
+        ctx.fillRect(0, 0, W, 10);
+        ctx.fillStyle = FV.cobalt;
+        ctx.fillRect(0, 0, W * (clamped / durationSec), 10);
+      }
+
+      /* ---------- Web Audio Engine ---------- */
+      let audioCtx = null, masterGain = null, musicGain = null, sfxGain = null, voGain = null;
+      let voBuffer = null, voSource = null, voEnabled = true, musicEnabled = true, sfxEnabled = true;
+      let schedulerTimer = null, nextBeatTime = 0, beatIdx = 0, triggeredCues = new Set();
+
+      const SFX_CUES = [
+        { t: 0.4, type: 'pop' }, { t: 4.5, type: 'buzzer' }, { t: 13.1, type: 'whoosh' },
+        { t: 29.1, type: 'whoosh' }, { t: 39.1, type: 'tick' }, { t: 54.1, type: 'pop' },
+        { t: 64.1, type: 'whoosh' }, { t: 77.1, type: 'pop' }
+      ];
+
+      function updateMusicGainLevel() {
+        if (!musicGain) return;
+        musicGain.gain.value = musicEnabled ? (voBuffer && voEnabled ? 0.13 : 0.26) : 0;
+      }
+
+      function ensureAudio(destNode = null) {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.85;
+          musicGain = audioCtx.createGain();
+          sfxGain = audioCtx.createGain();
+          voGain = audioCtx.createGain();
+          updateMusicGainLevel();
+          sfxGain.gain.value = sfxEnabled ? 0.5 : 0;
+          voGain.gain.value = voEnabled ? 1.0 : 0;
+          musicGain.connect(masterGain);
+          sfxGain.connect(masterGain);
+          voGain.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+        if (destNode) masterGain.connect(destNode);
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+
+      function stopVoiceoverSource() {
+        if (voSource) { try { voSource.stop(); } catch (e) {} try { voSource.disconnect(); } catch (e) {} voSource = null; }
+      }
+
+      function startVoiceoverAt(offsetSec) {
+        stopVoiceoverSource();
+        if (!voBuffer || !audioCtx || offsetSec >= voBuffer.duration) return;
+        voSource = audioCtx.createBufferSource();
+        voSource.buffer = voBuffer;
+        voSource.connect(voGain);
+        voSource.start(0, Math.max(0, offsetSec));
+      }
+
+      function playTone(freq, dur, type = 'triangle', gainPeak = 0.25, target = musicGain, when = 0) {
+        if (!audioCtx) return;
+        const now = when || audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainPeak, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g); g.connect(target);
+        osc.start(now); osc.stop(now + dur + 0.03);
+      }
+
+      function triggerSfx(type, when = 0) {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = when || audioCtx.currentTime;
+        if (type === 'pop') playTone(520, 0.10, 'sine', 0.35, sfxGain, now);
+        else if (type === 'whoosh') playTone(220, 0.22, 'triangle', 0.30, sfxGain, now);
+        else if (type === 'buzzer') playTone(140, 0.25, 'sawtooth', 0.24, sfxGain, now);
+        else if (type === 'tick') playTone(740, 0.06, 'sine', 0.20, sfxGain, now);
+      }
+
+      const BASS_NOTES = [98.0, 98.0, 110.0, 82.41];
+      const ARP_NOTES = [392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0, 392.0];
+
+      function scheduleMusicTick() {
+        if (!playing || !audioCtx) return;
+        while (nextBeatTime < audioCtx.currentTime + 0.15) {
+          if (musicEnabled) {
+            const fade = currentTime > durationSec - 3 ? clamp((durationSec - currentTime) / 3) : 1;
+            const b = beatIdx % 8;
+            if (b % 2 === 0) playTone(BASS_NOTES[(beatIdx >> 1) % BASS_NOTES.length], 0.38, 'sine', 0.30 * fade, musicGain, nextBeatTime);
+            playTone(ARP_NOTES[b], 0.20, 'triangle', 0.15 * fade, musicGain, nextBeatTime);
+          }
+          nextBeatTime += 0.28;
+          beatIdx++;
+        }
+      }
+
+      /* ---------- Audio-clock-locked playback ---------- */
+      let playing = false, currentTime = 0, playAnchorCtxTime = 0, playAnchorOffset = 0, rafId = 0;
+
+      function updateUI() {
+        scrubber.max = durationSec.toFixed(2);
+        scrubber.value = currentTime.toFixed(2);
+        timeLabel.textContent = `${fmtTime(currentTime)} / ${fmtTime(durationSec)}`;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+      }
+
+      function cueScaledTime(cue) { return mapFromBaseTime(cue.t); }
+
+      function tick() {
+        if (!playing) return;
+        const prevTime = currentTime;
+        if (audioCtx) currentTime = playAnchorOffset + (audioCtx.currentTime - playAnchorCtxTime);
+
+        for (const cue of SFX_CUES) {
+          const ct = cueScaledTime(cue);
+          if (ct >= prevTime && ct <= currentTime && !triggeredCues.has(cue.t)) {
+            triggeredCues.add(cue.t);
+            triggerSfx(cue.type);
+          }
+        }
+
+        if (currentTime >= durationSec) {
+          currentTime = durationSec; playing = false;
+          stopVoiceoverSource(); clearInterval(schedulerTimer);
+          renderAt(currentTime); updateUI(); return;
+        }
+        renderAt(currentTime); updateUI();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlay() {
+        ensureAudio();
+        if (currentTime >= durationSec) { currentTime = 0; triggeredCues.clear(); }
+        playing = true;
+        playAnchorCtxTime = audioCtx.currentTime;
+        playAnchorOffset = currentTime;
+        nextBeatTime = audioCtx.currentTime + 0.05;
+        clearInterval(schedulerTimer);
+        schedulerTimer = setInterval(scheduleMusicTick, 60);
+        startVoiceoverAt(currentTime);
+        updateUI();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlay() {
+        playing = false; stopVoiceoverSource();
+        cancelAnimationFrame(rafId); clearInterval(schedulerTimer);
+        updateUI();
+      }
+
+      playBtn.addEventListener('click', () => (playing ? pausePlay() : startPlay()));
+      restartBtn.addEventListener('click', () => { currentTime = 0; triggeredCues.clear(); renderAt(0); startPlay(); });
+
+      scrubber.addEventListener('input', () => {
+        currentTime = parseFloat(scrubber.value);
+        triggeredCues = new Set(SFX_CUES.filter(c => cueScaledTime(c) <= currentTime).map(c => c.t));
+        if (playing && audioCtx) { playAnchorCtxTime = audioCtx.currentTime; playAnchorOffset = currentTime; startVoiceoverAt(currentTime); }
+        renderAt(currentTime); updateUI();
+      });
+
+      musicBtn.addEventListener('click', () => {
+        musicEnabled = !musicEnabled;
+        musicBtn.textContent = `Music: ${musicEnabled ? 'On' : 'Off'}`;
+        musicBtn.classList.toggle('on', musicEnabled);
+        updateMusicGainLevel();
+      });
+
+      sfxBtn.addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        sfxBtn.textContent = `SFX: ${sfxEnabled ? 'On' : 'Off'}`;
+        sfxBtn.classList.toggle('on', sfxEnabled);
+        if (sfxGain) sfxGain.gain.value = sfxEnabled ? 0.5 : 0;
+      });
+
+      function renderSyncPanel() {
+        syncPanel.innerHTML = '';
+        CUE_DEFS.forEach((def, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'cue-chip';
+          const lbl = document.createElement('span'); lbl.textContent = def.label;
+          const inp = document.createElement('input');
+          inp.type = 'number'; inp.step = '0.1'; inp.min = '0'; inp.max = durationSec.toFixed(1);
+          inp.value = sceneCues[idx].toFixed(1);
+          inp.addEventListener('change', () => {
+            const minV = idx === 0 ? 0.2 : sceneCues[idx - 1] + 0.2;
+            const maxV = idx === sceneCues.length - 1 ? durationSec - 0.2 : sceneCues[idx + 1] - 0.2;
+            sceneCues[idx] = clamp(parseFloat(inp.value) || sceneCues[idx], minV, maxV);
+            inp.value = sceneCues[idx].toFixed(1);
+            renderAt(currentTime);
+          });
+          const markBtn = document.createElement('button');
+          markBtn.type = 'button'; markBtn.textContent = 'Set';
+          markBtn.addEventListener('click', () => {
+            const minV = idx === 0 ? 0.2 : sceneCues[idx - 1] + 0.2;
+            const maxV = idx === sceneCues.length - 1 ? durationSec - 0.2 : sceneCues[idx + 1] - 0.2;
+            sceneCues[idx] = +clamp(currentTime, minV, maxV).toFixed(2);
+            inp.value = sceneCues[idx].toFixed(1);
+            renderAt(currentTime);
+          });
+          chip.append(lbl, inp, markBtn);
+          syncPanel.appendChild(chip);
+        });
+        const rst = document.createElement('button');
+        rst.type = 'button'; rst.textContent = 'Reset';
+        rst.addEventListener('click', () => { resetSceneCues(); renderAt(currentTime); });
+        syncPanel.appendChild(rst);
+      }
+
+      syncToggleBtn.addEventListener('click', () => {
+        const open = syncPanel.classList.toggle('open');
+        syncToggleBtn.classList.toggle('on', open);
+        if (open && !syncPanel.children.length) renderSyncPanel();
+      });
+      renderSyncPanel();
+
+      voLoadBtn.addEventListener('click', () => voInput.click());
+      voInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        pausePlay();
+        exportStatus.textContent = `Loading ${file.name}...`;
+        try {
+          ensureAudio();
+          const buf = await file.arrayBuffer();
+          voBuffer = await audioCtx.decodeAudioData(buf);
+          durationSec = Math.max(5, voBuffer.duration);
+          resetSceneCues();
+          currentTime = 0; triggeredCues.clear();
+          voBtn.hidden = false; voEnabled = true; voBtn.textContent = 'VO: On'; voBtn.classList.add('on');
+          if (voGain) voGain.gain.value = 1.0;
+          updateMusicGainLevel();
+          voLoadBtn.textContent = `VO: ${file.name.slice(0, 18)}${file.name.length > 18 ? '…' : ''}`;
+          exportStatus.textContent = `Voiceover synced (${fmtTime(durationSec)})`;
+          renderAt(0); updateUI();
+        } catch (err) { exportStatus.textContent = 'Could not decode audio file.'; }
+      });
+
+      voBtn.addEventListener('click', () => {
+        voEnabled = !voEnabled;
+        voBtn.textContent = `VO: ${voEnabled ? 'On' : 'Off'}`;
+        voBtn.classList.toggle('on', voEnabled);
+        if (voGain) voGain.gain.value = voEnabled ? 1.0 : 0;
+        updateMusicGainLevel();
+      });
+
+      /* ---------- MP4 / Video Export ---------- */
+      exportBtn.addEventListener('click', async () => {
+        if (typeof MediaRecorder === 'undefined') { exportStatus.textContent = 'MediaRecorder unsupported here.'; return; }
+        pausePlay(); exportBtn.disabled = true; exportStatus.textContent = 'Preparing export...';
+
+        const mp4Types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=h264,aac', 'video/mp4'];
+        const webmTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        let mimeType = mp4Types.find((m) => MediaRecorder.isTypeSupported(m));
+        let ext = 'mp4';
+        if (!mimeType) { mimeType = webmTypes.find((m) => MediaRecorder.isTypeSupported(m)); ext = 'webm'; }
+        if (!mimeType) { exportStatus.textContent = 'No supported MIME type.'; exportBtn.disabled = false; return; }
+
+        const stream = canvas.captureStream(FPS);
+        const hasAudio = musicEnabled || sfxEnabled || (voBuffer && voEnabled);
+        if (hasAudio) {
+          ensureAudio();
+          const audioDest = audioCtx.createMediaStreamDestination();
+          masterGain.connect(audioDest);
+          audioDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+        }
+
+        const chunks = [];
+        const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+        const done = new Promise((resolve) => {
+          rec.onstop = () => {
+            stopVoiceoverSource();
+            const blob = new Blob(chunks, { type: mimeType });
+            if (!blob.size) { exportStatus.textContent = 'Export failed (0 bytes).'; exportBtn.disabled = false; resolve(); return; }
+            const url = URL.createObjectURL(blob);
+            const filename = `bus-safety-bangladesh-flat-vector.${ext}`;
+            const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
+            const label = ext === 'mp4' ? `Download MP4 (${sizeMb} MB)` : `Download WebM (${sizeMb} MB)`;
+
+            async function triggerSave(fromClick = false) {
+              if (fromClick && typeof window.showSaveFilePicker === 'function') {
+                try {
+                  const h = await window.showSaveFilePicker({ suggestedName: filename });
+                  const w = await h.createWritable(); await w.write(blob); await w.close(); return;
+                } catch (err) { if (err && err.name === 'AbortError') return; }
+              }
+              const a = document.createElement('a');
+              a.href = url; a.download = filename; a.rel = 'noopener'; a.style.display = 'none';
+              document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 250);
+            }
+
+            const modal = document.getElementById('exportModal');
+            document.getElementById('exportModalSave').onclick = () => triggerSave(true);
+            document.getElementById('exportModalOpen').onclick = () => window.open(url, '_blank', 'noopener');
+            document.getElementById('exportModalClose').onclick = () => modal.classList.remove('open');
+            document.getElementById('exportModalTitle').textContent = `${ext.toUpperCase()} Ready (${sizeMb} MB)`;
+            document.getElementById('exportVideoPreview').src = url;
+
+            exportStatus.innerHTML = '';
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button'; dlBtn.className = 'export'; dlBtn.textContent = label;
+            dlBtn.addEventListener('click', () => {
+              const win = window.open(url, '_blank', 'noopener');
+              if (!win) { triggerSave(true); modal.classList.add('open'); }
+            });
+            exportStatus.appendChild(dlBtn);
+            exportBtn.disabled = false;
+            resolve();
+          };
+        });
+
+        currentTime = 0; triggeredCues.clear(); rec.start(250);
+        if (hasAudio && voBuffer && voEnabled) startVoiceoverAt(0);
+        const totalFrames = Math.ceil(durationSec * FPS);
+        const startPerf = performance.now();
+        if (audioCtx) nextBeatTime = audioCtx.currentTime + 0.05;
+
+        for (let f = 0; f <= totalFrames; f++) {
+          const targetT = Math.min(durationSec, f / FPS);
+          const prevT = currentTime; currentTime = targetT;
+          for (const cue of SFX_CUES) {
+            const ct = cueScaledTime(cue);
+            if (ct >= prevT && ct <= currentTime && !triggeredCues.has(cue.t)) { triggeredCues.add(cue.t); triggerSfx(cue.type); }
+          }
+          if (audioCtx && (musicEnabled || sfxEnabled)) scheduleMusicTick();
+          renderAt(currentTime); updateUI();
+          exportStatus.textContent = `Rendering ${Math.round((f / totalFrames) * 100)}%`;
+          await new Promise((r) => setTimeout(r, Math.max(0, targetT * 1000 - (performance.now() - startPerf))));
+        }
+
+        rec.stop(); await done;
+      });
+
+      const waitFonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      waitFonts.then(() => { renderAt(0); updateUI(); });
+    })();
+  </script>
+</body>
+</html>
